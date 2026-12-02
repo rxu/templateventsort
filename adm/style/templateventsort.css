@@ -10,6 +10,20 @@
 	margin-right: 6px;
 }
 
+.tvs-help {
+	margin: 0 0 16px;
+	padding-left: 20px;
+	color: #5a6b7b;
+}
+
+.tvs-help li {
+	margin: 4px 0;
+}
+
+.tvs-help strong {
+	color: #263646;
+}
+
 .tvs-filters {
 	display: none;
 	grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr) auto;
