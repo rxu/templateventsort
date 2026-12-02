@@ -166,6 +166,7 @@
 		var pageNumbers = document.getElementById('tvs-page-numbers');
 		var pageInfo = document.getElementById('tvs-page-info');
 		var eventBlocks = Array.prototype.slice.call(document.querySelectorAll('.tvs-event'));
+		var filteredEvents = [];
 		var defaultPerPage = 20;
 		var currentPage = 1;
 
@@ -319,6 +320,8 @@
 				}
 			});
 
+			filteredEvents = filtered;
+
 			var total = filtered.length;
 			var pages = perPage === 0 ? 1 : Math.max(1, Math.ceil(total / perPage));
 
@@ -368,19 +371,44 @@
 			renderPageNumbers(perPage === 0 ? 1 : pages);
 		}
 
+		function hasActiveSearch() {
+			return (eventFilter.value || '').trim() !== '' || extFilter.value !== '';
+		}
+
+		function applySmartDefault() {
+			var count = filteredEvents.length;
+
+			if (count === 0) {
+				return;
+			}
+
+			if (hasActiveSearch() && count <= 3) {
+				each(filteredEvents, function (eventBlock) {
+					setEventCollapsed(eventBlock, false);
+				});
+
+				return;
+			}
+
+			setAllCollapsed(count > 5);
+		}
+
 		eventFilter.addEventListener('input', function () {
 			currentPage = 1;
 			renderList();
+			applySmartDefault();
 		});
 
 		extFilter.addEventListener('change', function () {
 			currentPage = 1;
 			renderList();
+			applySmartDefault();
 		});
 
 		conflictsFilter.addEventListener('change', function () {
 			currentPage = 1;
 			renderList();
+			applySmartDefault();
 		});
 
 		if (perPageInput) {
@@ -391,6 +419,7 @@
 				storePerPage(value);
 				currentPage = 1;
 				renderList();
+				applySmartDefault();
 			});
 		}
 
@@ -431,11 +460,13 @@
 				conflictsFilter.checked = true;
 				currentPage = 1;
 				renderList();
+				applySmartDefault();
 			});
 		}
 
 		restorePerPage();
 		renderList();
+		applySmartDefault();
 	}
 
 	function setEventCollapsed(eventBlock, collapsed) {
@@ -456,6 +487,12 @@
 		}
 	}
 
+	function setAllCollapsed(collapsed) {
+		each(document.querySelectorAll('.tvs-event'), function (eventBlock) {
+			setEventCollapsed(eventBlock, collapsed);
+		});
+	}
+
 	function initCollapse() {
 		each(document.querySelectorAll('.tvs-toggle'), function (button) {
 			button.addEventListener('click', function () {
@@ -471,21 +508,16 @@
 	function initCollapseActions() {
 		var collapseAll = document.getElementById('tvs-collapse-all');
 		var expandAll = document.getElementById('tvs-expand-all');
-		var eventBlocks = document.querySelectorAll('.tvs-event');
 
 		if (collapseAll) {
 			collapseAll.addEventListener('click', function () {
-				each(eventBlocks, function (eventBlock) {
-					setEventCollapsed(eventBlock, true);
-				});
+				setAllCollapsed(true);
 			});
 		}
 
 		if (expandAll) {
 			expandAll.addEventListener('click', function () {
-				each(eventBlocks, function (eventBlock) {
-					setEventCollapsed(eventBlock, false);
-				});
+				setAllCollapsed(false);
 			});
 		}
 	}
