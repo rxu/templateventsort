@@ -146,6 +146,7 @@ class templateventsort_acp_test extends \phpbb_functional_test_case
 
 		$sql = 'INSERT INTO ' . self::$config['table_prefix'] . 'tpl_events_priority ' .
 			$db->sql_build_array('INSERT', [
+				'priority_key'	=> md5($event_name . "\0" . $ext_name),
 				'event_name'	=> $event_name,
 				'ext_name'		=> $ext_name,
 				'priority'		=> 7,

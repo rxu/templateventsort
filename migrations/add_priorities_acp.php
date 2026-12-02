@@ -42,12 +42,14 @@ class add_priorities_acp extends \phpbb\db\migration\migration
 			'add_tables' => [
 				$this->table_prefix . 'tpl_events_priority' => [
 					'COLUMNS' => [
+						'priority_key'	=> ['CHAR:32', ''],
 						'event_name'	=> ['VCHAR:255', ''],
 						'ext_name'		=> ['VCHAR:255', ''],
 						'priority'		=> ['INT:11', 0],
 					],
-					'PRIMARY_KEY' => ['event_name', 'ext_name'],
+					'PRIMARY_KEY' => 'priority_key',
 					'KEYS' => [
+						'templateventsort_event' => ['INDEX', 'event_name'],
 						'templateventsort_ext' => ['INDEX', 'ext_name'],
 					],
 				],

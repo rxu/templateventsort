@@ -100,6 +100,7 @@ class priority_repository implements priority_repository_interface
 				$this->db->sql_query($sql);
 
 				$sql = 'INSERT INTO ' . $this->priorities_table . ' ' . $this->db->sql_build_array('INSERT', [
+					'priority_key'	=> $this->get_priority_key($event_name, $ext_name),
 					'event_name'	=> (string) $event_name,
 					'ext_name'		=> (string) $ext_name,
 					'priority'		=> (int) $priority,
@@ -144,5 +145,21 @@ class priority_repository implements priority_repository_interface
 	{
 		$sql = 'DELETE FROM ' . $this->priorities_table;
 		$this->db->sql_query($sql);
+	}
+
+	/**
+	 * Build a unique key for an event/extension pair.
+	 *
+	 * The hash keeps the primary key short enough for MyISAM and older MySQL
+	 * installations where a composite key on two long varchar columns exceeds
+	 * the maximum key length.
+	 *
+	 * @param string $event_name
+	 * @param string $ext_name
+	 * @return string
+	 */
+	protected function get_priority_key($event_name, $ext_name)
+	{
+		return md5((string) $event_name . "\0" . (string) $ext_name);
 	}
 }
