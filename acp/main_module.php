@@ -1,0 +1,418 @@
+<?php
+/**
+ *
+ * Template event prioritizing extension for the phpBB Forum Software package.
+ *
+ * @copyright (c) 2025, rxu, https://www.phpbbguru.net
+ * @license GNU General Public License, version 2 (GPL-2.0)
+ *
+ */
+
+namespace rxu\templateventsort\acp;
+
+/**
+ * @ignore
+ */
+if (!defined('IN_PHPBB'))
+{
+	exit;
+}
+
+class main_module
+{
+	/** @var string */
+	public $u_action;
+
+	/** @var string */
+	public $tpl_name;
+
+	/** @var string */
+	public $page_title;
+
+	/** @var string */
+	public $module_path;
+
+	public function main($id, $mode)
+	{
+		global $phpbb_container, $request, $template, $user;
+
+		$this->tpl_name = 'templateventsort';
+		$this->page_title = 'ACP_TEMPLATEVENTSORT';
+
+		$form_key = 'rxu/templateventsort';
+		add_form_key($form_key);
+
+		$priority_repository = $phpbb_container->get('rxu.templateventsort.repository.priority');
+		$extension_manager = $phpbb_container->get('ext.manager');
+		$cache = $phpbb_container->get('cache');
+		$dispatcher = $phpbb_container->get('dispatcher');
+
+		$events = $this->get_events($extension_manager);
+		$manual_priorities = $priority_repository->get_all();
+
+		if ($request->is_set_post('save') || $request->is_set_post('reset_event') || $request->is_set_post('reset_all') || $request->is_set_post('delete_inactive'))
+		{
+			if (!check_form_key($form_key))
+			{
+				trigger_error($user->lang('FORM_INVALID') . adm_back_link($this->u_action), E_USER_WARNING);
+			}
+
+			$this->handle_actions($events, $manual_priorities, $priority_repository, $cache, $request, $user);
+		}
+
+		$filter_event = $request->variable('filter_event', '', true);
+		$filter_ext = $request->variable('filter_ext', '', true);
+		$only_conflicts = (bool) $request->variable('only_conflicts', 1);
+
+		$extension_priorities = $this->get_extension_priorities($dispatcher);
+		$rendered_events = $this->assign_events($events, $manual_priorities, $extension_priorities, $filter_event, $filter_ext, $only_conflicts, $template, $user);
+
+		foreach ($extension_manager->all_enabled() as $ext_name => $ext_path)
+		{
+			$template->assign_block_vars('ext_options', [
+				'EXT_NAME'		=> $ext_name,
+				'S_SELECTED'	=> ($filter_ext === $ext_name),
+			]);
+		}
+
+		$inactive_count = $this->assign_inactive_priorities($events, $manual_priorities, $template);
+
+		$template->assign_vars([
+			'U_ACTION'				=> $this->u_action,
+			'MODULE_ID'				=> $request->variable('i', ''),
+			'MODULE_MODE'			=> $mode,
+			'FILTER_EVENT'			=> $filter_event,
+			'FILTER_EXT'			=> $filter_ext,
+			'S_ONLY_CONFLICTS_YES'	=> $only_conflicts,
+			'S_ONLY_CONFLICTS_NO'	=> !$only_conflicts,
+			'S_NO_EVENTS'			=> ($rendered_events === 0),
+			'S_HAS_INACTIVE'		=> ($inactive_count > 0),
+		]);
+	}
+
+	/**
+	 * Collect template events provided by enabled extensions.
+	 *
+	 * @param \phpbb\extension\manager $extension_manager
+	 * @return array Event name => extension name => true
+	 */
+	protected function get_events($extension_manager)
+	{
+		$events = [];
+
+		foreach ($extension_manager->all_enabled() as $ext_name => $ext_path)
+		{
+			$ext_path = rtrim($ext_path, '/\\');
+
+			foreach (['/styles/*/template/event/*.html', '/adm/style/event/*.html'] as $pattern)
+			{
+				$files = glob($ext_path . $pattern);
+
+				if (empty($files))
+				{
+					continue;
+				}
+
+				foreach ($files as $file)
+				{
+					$event_name = 'event/' . basename($file, '.html');
+
+					if (strtolower($event_name) === 'event/index')
+					{
+						continue;
+					}
+
+					$events[$event_name][$ext_name] = true;
+				}
+			}
+		}
+
+		ksort($events);
+
+		return $events;
+	}
+
+	/**
+	 * Get priorities supplied by extensions through the PHP event.
+	 *
+	 * @param \phpbb\event\dispatcher_interface $dispatcher
+	 * @return array
+	 */
+	protected function get_extension_priorities($dispatcher)
+	{
+		$template_event_priority_array = [];
+
+		$vars = ['template_event_priority_array'];
+		extract($dispatcher->trigger_event('rxu.templateventsort.twig_event_tokenparser_constructor', compact($vars)));
+
+		return is_array($template_event_priority_array) ? $template_event_priority_array : [];
+	}
+
+	/**
+	 * Handle form actions.
+	 *
+	 * @param array $events
+	 * @param array $manual_priorities
+	 * @param \rxu\templateventsort\repository\priority_repository_interface $priority_repository
+	 * @param \phpbb\cache\service $cache
+	 * @param \phpbb\request\request_interface $request
+	 * @param \phpbb\user $user
+	 * @return void
+	 */
+	protected function handle_actions($events, $manual_priorities, $priority_repository, $cache, $request, $user)
+	{
+		$changed = false;
+
+		if ($request->is_set_post('delete_inactive'))
+		{
+			$encoded = $request->variable('delete_inactive', '', true);
+			$encoded = strtr($encoded, '-_', '+/');
+			$encoded .= str_repeat('=', (4 - strlen($encoded) % 4) % 4);
+
+			$decoded = base64_decode($encoded);
+			$data = ($decoded !== false) ? json_decode($decoded, true) : null;
+
+			if (is_array($data) && isset($data['event'], $data['ext']) && is_string($data['event']) && is_string($data['ext']))
+			{
+				$priority_repository->delete_priority($data['event'], $data['ext']);
+				$changed = true;
+			}
+
+			$this->finish($changed, $cache, $user);
+		}
+
+		if ($request->is_set_post('reset_event'))
+		{
+			$event_name = $request->variable('reset_event', '', true);
+
+			if (isset($events[$event_name]))
+			{
+				$priority_repository->delete_event($event_name);
+				$changed = true;
+			}
+
+			$this->finish($changed, $cache, $user);
+		}
+
+		if ($request->is_set_post('reset_all'))
+		{
+			$priority_repository->delete_all();
+			$changed = true;
+
+			$this->finish($changed, $cache, $user);
+		}
+
+		$posted_events = $request->variable('events', ['']);
+		$posted_priorities = $request->variable('priority', ['' => ['' => '']], true);
+
+		foreach ((array) $posted_events as $event_name)
+		{
+			if (!is_string($event_name) || !isset($events[$event_name]) || !isset($posted_priorities[$event_name]) || !is_array($posted_priorities[$event_name]))
+			{
+				continue;
+			}
+
+			$active_ext_names = array_keys($events[$event_name]);
+			$new_priorities = [];
+
+			foreach ($active_ext_names as $ext_name)
+			{
+				$priority = isset($posted_priorities[$event_name][$ext_name]) ? $posted_priorities[$event_name][$ext_name] : '';
+
+				if (!is_scalar($priority) || $priority === '')
+				{
+					continue;
+				}
+
+				$new_priorities[$ext_name] = (int) $priority;
+			}
+
+			$old_priorities = isset($manual_priorities[$event_name]) ? $manual_priorities[$event_name] : [];
+			$old_priorities = array_intersect_key($old_priorities, array_flip($active_ext_names));
+
+			ksort($old_priorities);
+			ksort($new_priorities);
+
+			if ($old_priorities !== $new_priorities)
+			{
+				$changed = true;
+			}
+
+			$priority_repository->save_event_priorities($event_name, $new_priorities, $active_ext_names);
+		}
+
+		$this->finish($changed, $cache, $user);
+	}
+
+	/**
+	 * Build event rows for the ACP page.
+	 *
+	 * @param array $events
+	 * @param array $manual_priorities
+	 * @param array $extension_priorities
+	 * @param string $filter_event
+	 * @param string $filter_ext
+	 * @param bool $only_conflicts
+	 * @param \phpbb\template\template $template
+	 * @param \phpbb\user $user
+	 * @return int Number of rendered events
+	 */
+	protected function assign_events($events, $manual_priorities, $extension_priorities, $filter_event, $filter_ext, $only_conflicts, $template, $user)
+	{
+		$rendered_events = 0;
+
+		foreach ($events as $event_name => $event_extensions)
+		{
+			if ($only_conflicts && count($event_extensions) < 2)
+			{
+				continue;
+			}
+
+			if ($filter_event !== '' && stripos($event_name, $filter_event) === false)
+			{
+				continue;
+			}
+
+			if ($filter_ext !== '' && !isset($event_extensions[$filter_ext]))
+			{
+				continue;
+			}
+
+			$rows = [];
+			$order = 0;
+			$event_has_manual = false;
+
+			foreach (array_keys($event_extensions) as $ext_name)
+			{
+				if (isset($manual_priorities[$event_name][$ext_name]))
+				{
+					$event_has_manual = true;
+					break;
+				}
+			}
+
+			foreach (array_keys($event_extensions) as $ext_name)
+			{
+				$ext_namespace = str_replace('/', '_', $ext_name);
+				$ext_priority = isset($extension_priorities[$ext_namespace][$event_name]) ? (int) $extension_priorities[$ext_namespace][$event_name] : 0;
+				$manual_priority = isset($manual_priorities[$event_name][$ext_name]) ? (int) $manual_priorities[$event_name][$ext_name] : null;
+
+				if ($manual_priority !== null)
+				{
+					$effective_priority = $manual_priority;
+					$source = 'manual';
+				}
+				else if ($ext_priority !== 0)
+				{
+					$effective_priority = $ext_priority;
+					$source = 'extension';
+				}
+				else
+				{
+					$effective_priority = 0;
+					$source = 'default';
+				}
+
+				$rows[] = [
+					'ext_name'			=> $ext_name,
+					'ext_priority'		=> $ext_priority,
+					'manual_priority'	=> $manual_priority,
+					'effective_priority'	=> $effective_priority,
+					'source'			=> $source,
+					'order'				=> $order++,
+				];
+			}
+
+			usort($rows, function ($row_a, $row_b) {
+				if ($row_a['effective_priority'] === $row_b['effective_priority'])
+				{
+					return $row_a['order'] - $row_b['order'];
+				}
+
+				return ($row_a['effective_priority'] < $row_b['effective_priority']) ? 1 : -1;
+			});
+
+			$template->assign_block_vars('events', [
+				'EVENT_NAME'	=> $event_name,
+				'S_MULTIPLE'	=> (count($rows) > 1),
+			]);
+
+			foreach ($rows as $index => $row)
+			{
+				$template->assign_block_vars('events.extensions', [
+					'EXT_NAME'			=> $row['ext_name'],
+					'EXT_PRIORITY'		=> $row['ext_priority'],
+					'MANUAL_PRIORITY'	=> ($row['manual_priority'] !== null) ? $row['manual_priority'] : '',
+					'EFFECTIVE_PRIORITY'	=> $row['effective_priority'],
+					'RANK'				=> $index + 1,
+					'SOURCE'			=> $row['source'],
+					'SOURCE_LANG'		=> $user->lang('ACP_TEMPLATEVENTSORT_SOURCE_' . strtoupper($row['source'])),
+					'S_MANUAL'			=> ($row['manual_priority'] !== null),
+					'S_NOT_ORDERED'		=> ($event_has_manual && $row['manual_priority'] === null),
+					'NOT_ORDERED_LANG'	=> $user->lang('ACP_TEMPLATEVENTSORT_NOT_ORDERED'),
+				]);
+			}
+
+			$rendered_events++;
+		}
+
+		return $rendered_events;
+	}
+
+	/**
+	 * Build the list of manual priorities which no longer belong to an active
+	 * extension or template event.
+	 *
+	 * @param array $events
+	 * @param array $manual_priorities
+	 * @param \phpbb\template\template $template
+	 * @return int
+	 */
+	protected function assign_inactive_priorities($events, $manual_priorities, $template)
+	{
+		$inactive_count = 0;
+
+		foreach ($manual_priorities as $event_name => $event_priorities)
+		{
+			foreach ($event_priorities as $ext_name => $priority)
+			{
+				if (isset($events[$event_name][$ext_name]))
+				{
+					continue;
+				}
+
+				$template->assign_block_vars('inactive', [
+					'EVENT_NAME'	=> $event_name,
+					'EXT_NAME'		=> $ext_name,
+					'PRIORITY'		=> $priority,
+					'VALUE'			=> rtrim(strtr(base64_encode(json_encode([
+						'event'	=> $event_name,
+						'ext'	=> $ext_name,
+					])), '+/', '-_'), '='),
+				]);
+
+				$inactive_count++;
+			}
+		}
+
+		return $inactive_count;
+	}
+
+	/**
+	 * Purge the cache if needed and redirect back to the module.
+	 *
+	 * @param bool $changed
+	 * @param \phpbb\cache\service $cache
+	 * @param \phpbb\user $user
+	 * @return void
+	 */
+	protected function finish($changed, $cache, $user)
+	{
+		if ($changed)
+		{
+			$cache->purge();
+		}
+
+		trigger_error($user->lang('ACP_TEMPLATEVENTSORT_SAVED') . adm_back_link($this->u_action));
+	}
+}

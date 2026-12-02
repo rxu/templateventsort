@@ -43,18 +43,34 @@ class event extends \Twig\Node\Node
 
 		$location = $this->listener_directory . $this->getNode('expr')->getAttribute('name');
 
+		$template_event_priority_array = $this->template_event_priority_array;
+
+		if (method_exists($this->environment, 'get_templateventsort_priority_repository'))
+		{
+			$priority_repository = $this->environment->get_templateventsort_priority_repository();
+
+			if ($priority_repository)
+			{
+				$template_event_priority_array = \rxu\templateventsort\priority\priority_map::merge_event(
+					$template_event_priority_array,
+					$location,
+					$priority_repository->get_for_event($location)
+				);
+			}
+		}
+
 		$template_events_priority = [];
 
 		// Group and sort extension template events in according to their priority (0 by default if not set)
 		foreach ($this->environment->get_phpbb_extensions() as $ext_namespace => $ext_path)
 		{
 			$ext_namespace = str_replace('/', '_', $ext_namespace);
-			$priority_key = intval($this->template_event_priority_array[$ext_namespace][$location] ?? 0);
+			$priority_key = intval($template_event_priority_array[$ext_namespace][$location] ?? 0);
 			$template_events_priority[$priority_key][] = $ext_namespace;
 		}
 		krsort($template_events_priority);
 
-		$template_events_priority = array_merge(...$template_events_priority);
+		$template_events_priority = !empty($template_events_priority) ? array_merge(...$template_events_priority) : [];
 		foreach ($template_events_priority as $ext_namespace)
 		{
 			if ($this->environment->isDebug())

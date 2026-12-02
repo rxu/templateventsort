@@ -1,8 +1,20 @@
+parameters:
+    rxu.templateventsort.tables.priorities: '%core.table_prefix%tpl_events_priority'
+
 services:
+    rxu.templateventsort.repository.priority:
+        class: rxu\templateventsort\repository\priority_repository
+        public: true
+        arguments:
+            - '@dbal.conn'
+            - '%rxu.templateventsort.tables.priorities%'
+
     rxu.templateventsort.template.twig.environment:
         decorates: template.twig.environment
         parent: template.twig.environment
         class: rxu\templateventsort\template\twig\environment
+        calls:
+            - [set_templateventsort_priority_repository, ['@rxu.templateventsort.repository.priority']]
 
     rxu.templateventsort.template.twig.extensions:
         decorates: template.twig.extensions.phpbb

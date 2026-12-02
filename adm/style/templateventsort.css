@@ -1,0 +1,151 @@
+.tvs-event {
+	margin-bottom: 24px;
+}
+
+.tvs-event h2 {
+	font-size: 1.1em;
+	margin: 16px 0 8px;
+}
+
+.tvs-list-header,
+.tvs-row {
+	display: grid;
+	grid-template-columns: 24px 32px minmax(140px, 1fr) 100px 100px 80px 110px 90px;
+	align-items: center;
+	column-gap: 8px;
+}
+
+.tvs-list-header {
+	padding: 6px 8px;
+	border-bottom: 1px solid #ddd;
+	color: #666;
+	font-size: 0.9em;
+	font-weight: bold;
+}
+
+.tvs-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.tvs-row {
+	padding: 6px 8px;
+	border-bottom: 1px solid #eee;
+	background: #fff;
+}
+
+.tvs-row:nth-child(even) {
+	background: #f8f8f8;
+}
+
+.tvs-handle {
+	cursor: grab;
+	visibility: hidden;
+	text-align: center;
+}
+
+.tvs-sortable .tvs-handle {
+	visibility: visible;
+}
+
+.tvs-rank,
+.tvs-ext-priority,
+.tvs-effective,
+.tvs-manual-display {
+	color: #555;
+}
+
+.tvs-ext {
+	font-weight: bold;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.tvs-manual {
+	display: inline-flex;
+	align-items: center;
+}
+
+.tvs-priority-input {
+	width: 5em;
+}
+
+.tvs-manual-display {
+	display: none;
+}
+
+.tvs-sortable .tvs-priority-input {
+	display: none;
+}
+
+.tvs-sortable .tvs-manual-display {
+	display: inline;
+}
+
+.tvs-controls {
+	display: none;
+	align-items: center;
+	gap: 2px;
+}
+
+.tvs-sortable .tvs-controls {
+	display: inline-flex;
+}
+
+.tvs-controls button {
+	padding: 1px 6px;
+}
+
+.tvs-source {
+	font-size: 0.9em;
+}
+
+.tvs-source-manual {
+	color: #2e7d32;
+	font-weight: bold;
+}
+
+.tvs-source-extension {
+	color: #1565c0;
+}
+
+.tvs-source-default {
+	color: #777;
+}
+
+.tvs-not-ordered {
+	display: block;
+	color: #b26b00;
+	font-size: 0.85em;
+	font-weight: normal;
+}
+
+.tvs-ghost {
+	opacity: 0.5;
+}
+
+.tvs-inactive {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.tvs-inactive li {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 6px 0;
+	border-bottom: 1px solid #eee;
+}
+
+.tvs-inactive-event,
+.tvs-inactive-ext {
+	font-weight: bold;
+}
+
+.tvs-dirty {
+	color: #b26b00;
+	font-weight: bold;
+	margin-left: 12px;
+}
