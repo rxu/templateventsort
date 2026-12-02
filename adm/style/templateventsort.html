@@ -34,7 +34,7 @@
 			<option value="">{{ lang('ACP_TEMPLATEVENTSORT_ALL_EXTENSIONS') }}</option>
 			{% if loops.ext_options is defined %}
 				{% for ext in loops.ext_options %}
-					<option value="{{ ext.EXT_NAME|e('html_attr') }}">{{ ext.EXT_DISPLAY_NAME|e }}{% if ext.EXT_DISPLAY_NAME != ext.EXT_NAME %} ({{ ext.EXT_NAME|e }}){% endif %}</option>
+					<option value="{{ ext.EXT_NAME|e('html_attr') }}">{{ ext.EXT_DISPLAY_NAME }}{% if ext.EXT_DISPLAY_NAME != ext.EXT_NAME %} ({{ ext.EXT_NAME|e }}){% endif %}</option>
 				{% endfor %}
 			{% endif %}
 		</select>

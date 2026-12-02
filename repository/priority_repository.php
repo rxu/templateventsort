@@ -18,6 +18,9 @@ class priority_repository implements priority_repository_interface
 	/** @var string */
 	protected $priorities_table;
 
+	/** @var array|null */
+	protected $priorities_cache = null;
+
 	/**
 	 * Constructor
 	 *
@@ -35,19 +38,9 @@ class priority_repository implements priority_repository_interface
 	 */
 	public function get_for_event($event_name)
 	{
-		$sql = 'SELECT ext_name, priority
-			FROM ' . $this->priorities_table . "
-			WHERE event_name = '" . $this->db->sql_escape($event_name) . "'";
-		$result = $this->db->sql_query($sql);
+		$priorities = $this->get_all();
 
-		$priorities = [];
-		while ($row = $this->db->sql_fetchrow($result))
-		{
-			$priorities[$row['ext_name']] = (int) $row['priority'];
-		}
-		$this->db->sql_freeresult($result);
-
-		return $priorities;
+		return isset($priorities[$event_name]) ? $priorities[$event_name] : [];
 	}
 
 	/**
@@ -55,6 +48,11 @@ class priority_repository implements priority_repository_interface
 	 */
 	public function get_all()
 	{
+		if ($this->priorities_cache !== null)
+		{
+			return $this->priorities_cache;
+		}
+
 		$sql = 'SELECT event_name, ext_name, priority
 			FROM ' . $this->priorities_table . '
 			ORDER BY event_name ASC, priority DESC, ext_name ASC';
@@ -67,7 +65,9 @@ class priority_repository implements priority_repository_interface
 		}
 		$this->db->sql_freeresult($result);
 
-		return $priorities;
+		$this->priorities_cache = $priorities;
+
+		return $this->priorities_cache;
 	}
 
 	/**
@@ -77,35 +77,36 @@ class priority_repository implements priority_repository_interface
 	{
 		$priorities = array_intersect_key($priorities, array_flip($active_ext_names));
 
+		$this->priorities_cache = null;
+
 		$this->db->sql_transaction('begin');
 
 		try
 		{
-			// Remove manual values of active extensions which are no longer present
-			// in the submitted order. Rows of inactive extensions are preserved.
-			$remove = array_diff($active_ext_names, array_keys($priorities));
-			if (!empty($remove))
+			// Remove all manual values of active extensions. Rows of inactive
+			// extensions are preserved.
+			if (!empty($active_ext_names))
 			{
 				$sql = 'DELETE FROM ' . $this->priorities_table . "
 					WHERE event_name = '" . $this->db->sql_escape($event_name) . "'
-						AND " . $this->db->sql_in_set('ext_name', $remove);
+						AND " . $this->db->sql_in_set('ext_name', $active_ext_names);
 				$this->db->sql_query($sql);
 			}
 
+			$insert_rows = [];
 			foreach ($priorities as $ext_name => $priority)
 			{
-				$sql = 'DELETE FROM ' . $this->priorities_table . "
-					WHERE event_name = '" . $this->db->sql_escape($event_name) . "'
-						AND ext_name = '" . $this->db->sql_escape($ext_name) . "'";
-				$this->db->sql_query($sql);
-
-				$sql = 'INSERT INTO ' . $this->priorities_table . ' ' . $this->db->sql_build_array('INSERT', [
+				$insert_rows[] = [
 					'priority_key'	=> $this->get_priority_key($event_name, $ext_name),
 					'event_name'	=> (string) $event_name,
 					'ext_name'		=> (string) $ext_name,
 					'priority'		=> (int) $priority,
-				]);
-				$this->db->sql_query($sql);
+				];
+			}
+
+			if (!empty($insert_rows))
+			{
+				$this->db->sql_multi_insert($this->priorities_table, $insert_rows);
 			}
 
 			$this->db->sql_transaction('commit');
@@ -125,6 +126,8 @@ class priority_repository implements priority_repository_interface
 		$sql = 'DELETE FROM ' . $this->priorities_table . "
 			WHERE event_name = '" . $this->db->sql_escape($event_name) . "'";
 		$this->db->sql_query($sql);
+
+		$this->priorities_cache = null;
 	}
 
 	/**
@@ -136,6 +139,8 @@ class priority_repository implements priority_repository_interface
 			WHERE event_name = '" . $this->db->sql_escape($event_name) . "'
 				AND ext_name = '" . $this->db->sql_escape($ext_name) . "'";
 		$this->db->sql_query($sql);
+
+		$this->priorities_cache = null;
 	}
 
 	/**
@@ -145,6 +150,8 @@ class priority_repository implements priority_repository_interface
 	{
 		$sql = 'DELETE FROM ' . $this->priorities_table;
 		$this->db->sql_query($sql);
+
+		$this->priorities_cache = null;
 	}
 
 	/**
