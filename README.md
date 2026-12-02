@@ -25,12 +25,12 @@ The ACP module is available at:
 
 "ACP" > "Customise" > "Style management" > "Template events priority"
 
-It lists template events used by two or more extensions by default. Rows can be reordered with drag-and-drop, with numeric priority fields available as a fallback. When rows are reordered, the priority values are recalculated automatically.
+It lists template events used by two or more extensions by default. Rows can be reordered with drag-and-drop, with numeric priority fields available as a fallback. When rows are reordered, the priority values are recalculated automatically. The event list can be filtered instantly by event name or extension, and event blocks can be collapsed.
 
 * The higher number - the higher template event listener priority value is.
 * If no manual value is set, the value supplied by the extension is used, or `0` if the extension does not supply one.
 * In case of equal priority values, corresponding template event listeners will be handled in default compilation order.
-* Saving the form purges the template cache so the new order is applied immediately.
+* Saving the form purges only the compiled Twig template cache so the new order is applied immediately.
 
 ### PHP event usage
 

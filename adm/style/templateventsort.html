@@ -3,104 +3,108 @@
 <h1>{{ lang('ACP_TEMPLATEVENTSORT') }}</h1>
 <p>{{ lang('ACP_TEMPLATEVENTSORT_EXPLAIN') }}</p>
 
-<form method="get" action="{{ U_ACTION }}" class="tvs-filters">
-	<fieldset>
-		<legend>{{ lang('ACP_TEMPLATEVENTSORT_FILTER') }}</legend>
+<div id="tvs-dirty" class="warningbox tvs-dirty" hidden role="status" aria-live="polite">
+	<i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
+	{{ lang('ACP_TEMPLATEVENTSORT_UNSAVED') }}
+</div>
 
-		<input type="hidden" name="i" value="{{ MODULE_ID|e('html_attr') }}" />
-		<input type="hidden" name="mode" value="{{ MODULE_MODE|e('html_attr') }}" />
+<div class="tvs-filters" role="search" aria-label="{{ lang('ACP_TEMPLATEVENTSORT_FILTER') }}">
+	<div class="tvs-filter-field">
+		<label for="tvs-filter-event">{{ lang('ACP_TEMPLATEVENTSORT_FILTER_EVENT') }}</label>
+		<input type="search" id="tvs-filter-event" placeholder="{{ lang('ACP_TEMPLATEVENTSORT_FILTER_PLACEHOLDER')|e('html_attr') }}" />
+	</div>
+	<div class="tvs-filter-field">
+		<label for="tvs-filter-ext">{{ lang('ACP_TEMPLATEVENTSORT_FILTER_EXTENSION') }}</label>
+		<select id="tvs-filter-ext">
+			<option value="">{{ lang('ACP_TEMPLATEVENTSORT_ALL_EXTENSIONS') }}</option>
+			{% if loops.ext_options is defined %}
+				{% for ext in loops.ext_options %}
+					<option value="{{ ext.EXT_NAME|e('html_attr') }}">{{ ext.EXT_NAME|e }}</option>
+				{% endfor %}
+			{% endif %}
+		</select>
+	</div>
+	<div class="tvs-filter-field tvs-filter-check-field">
+		<label class="tvs-checkbox" for="tvs-filter-conflicts">
+			<input type="checkbox" id="tvs-filter-conflicts" checked="checked" />
+			<span>{{ lang('ACP_TEMPLATEVENTSORT_ONLY_CONFLICTS') }}</span>
+		</label>
+	</div>
+	<div class="tvs-filter-actions">
+		<button type="button" id="tvs-filter-reset" class="button2">{{ lang('ACP_TEMPLATEVENTSORT_FILTER_RESET') }}</button>
+		<span class="tvs-filter-count">{{ lang('ACP_TEMPLATEVENTSORT_SHOWING') }} <strong id="tvs-filter-count"></strong></span>
+	</div>
+</div>
 
-		<dl>
-			<dt><label for="filter_event">{{ lang('ACP_TEMPLATEVENTSORT_FILTER_EVENT') }}</label></dt>
-			<dd><input type="text" id="filter_event" name="filter_event" value="{{ FILTER_EVENT|e('html_attr') }}" /></dd>
-		</dl>
-		<dl>
-			<dt><label for="filter_ext">{{ lang('ACP_TEMPLATEVENTSORT_FILTER_EXTENSION') }}</label></dt>
-			<dd>
-				<select id="filter_ext" name="filter_ext">
-					<option value="">{{ lang('ACP_TEMPLATEVENTSORT_ALL_EXTENSIONS') }}</option>
-					{% if loops.ext_options is defined %}
-						{% for ext in loops.ext_options %}
-							<option value="{{ ext.EXT_NAME|e('html_attr') }}"{% if ext.S_SELECTED %} selected="selected"{% endif %}>{{ ext.EXT_NAME|e }}</option>
-						{% endfor %}
-					{% endif %}
-				</select>
-			</dd>
-		</dl>
-		<dl>
-			<dt><label for="only_conflicts">{{ lang('ACP_TEMPLATEVENTSORT_ONLY_CONFLICTS') }}</label></dt>
-			<dd>
-				<select id="only_conflicts" name="only_conflicts">
-					<option value="1"{% if S_ONLY_CONFLICTS_YES %} selected="selected"{% endif %}>{{ lang('YES') }}</option>
-					<option value="0"{% if S_ONLY_CONFLICTS_NO %} selected="selected"{% endif %}>{{ lang('NO') }}</option>
-				</select>
-			</dd>
-		</dl>
-		<fieldset class="submit-buttons">
-			<input type="submit" value="{{ lang('ACP_TEMPLATEVENTSORT_FILTER') }}" class="button2" />
-		</fieldset>
-	</fieldset>
-</form>
+<p id="tvs-filter-empty" class="tvs-no-events" hidden>{{ lang('ACP_TEMPLATEVENTSORT_NO_MATCHES') }}</p>
 
 <form id="tvs-form" method="post" action="{{ U_ACTION }}">
 	{{ S_FORM_TOKEN }}
 
-	<fieldset class="submit-buttons">
-		<input type="submit" name="save" value="{{ lang('ACP_TEMPLATEVENTSORT_SAVE') }}" class="button1" />
-	</fieldset>
+	<div class="tvs-actions tvs-actions-top">
+		<button type="submit" name="save" value="1" class="button1">{{ lang('ACP_TEMPLATEVENTSORT_SAVE') }}</button>
+	</div>
 
 	{% if S_NO_EVENTS %}
-		<p>{{ lang('ACP_TEMPLATEVENTSORT_NO_EVENTS') }}</p>
+		<p class="tvs-no-events">{{ lang('ACP_TEMPLATEVENTSORT_NO_EVENTS') }}</p>
 	{% endif %}
 
 	{% if loops.events is defined %}
 		{% for event in loops.events %}
-			<div class="tvs-event" data-event="{{ event.EVENT_NAME|e('html_attr') }}">
-			<h2>{{ event.EVENT_NAME|e }}</h2>
-			<input type="hidden" name="events[]" value="{{ event.EVENT_NAME|e('html_attr') }}" />
+			<div class="tvs-event" id="tvs-event-{{ event.EVENT_INDEX }}" data-event="{{ event.EVENT_NAME|e('html_attr') }}">
+				<div class="tvs-event-header">
+					<button type="button" class="tvs-toggle" aria-expanded="true" aria-label="{{ lang('ACP_TEMPLATEVENTSORT_TOGGLE') }}">
+						<i class="fa fa-chevron-up" aria-hidden="true"></i>
+					</button>
+					<h2>{{ event.EVENT_NAME|e }}</h2>
+					<span class="tvs-count" title="{{ lang('ACP_TEMPLATEVENTSORT_EXTENSIONS') }}">{{ event.EXT_COUNT }}</span>
+					<button type="submit" class="button2" name="reset_event" value="{{ event.EVENT_NAME|e('html_attr') }}" data-confirm="{{ lang('ACP_TEMPLATEVENTSORT_RESET_CONFIRM')|e('html_attr') }}">{{ lang('ACP_TEMPLATEVENTSORT_RESET_EVENT') }}</button>
+				</div>
 
-			<div class="tvs-list-header">
-				<span></span>
-				<span>#</span>
-				<span>{{ lang('ACP_TEMPLATEVENTSORT_EXTENSION') }}</span>
-				<span>{{ lang('ACP_TEMPLATEVENTSORT_EXT_PRIORITY') }}</span>
-				<span>{{ lang('ACP_TEMPLATEVENTSORT_MANUAL_PRIORITY') }}</span>
-				<span>{{ lang('ACP_TEMPLATEVENTSORT_EFFECTIVE') }}</span>
-				<span>{{ lang('ACP_TEMPLATEVENTSORT_SOURCE') }}</span>
-				<span></span>
-			</div>
+				<div class="tvs-event-body">
+					<input type="hidden" name="events[]" value="{{ event.EVENT_NAME|e('html_attr') }}" />
 
-			<ul class="tvs-list" data-event="{{ event.EVENT_NAME|e('html_attr') }}" data-lang-manual="{{ lang('ACP_TEMPLATEVENTSORT_SOURCE_MANUAL')|e('html_attr') }}">
-				{% for ext in event.extensions %}
-					<li class="tvs-row" data-ext="{{ ext.EXT_NAME|e('html_attr') }}">
-						<span class="tvs-handle" aria-hidden="true">&#9776;</span>
-						<span class="tvs-rank">{{ ext.RANK }}</span>
-						<span class="tvs-ext">{{ ext.EXT_NAME|e }}</span>
-						<span class="tvs-ext-priority">{{ ext.EXT_PRIORITY }}</span>
-						<span class="tvs-manual">
-							<input type="number" class="tvs-priority-input" name="priority[{{ event.EVENT_NAME|e('html_attr') }}][{{ ext.EXT_NAME|e('html_attr') }}]" value="{{ ext.MANUAL_PRIORITY|e('html_attr') }}" />
-							<span class="tvs-manual-display">{{ ext.MANUAL_PRIORITY }}</span>
-						</span>
-						<span class="tvs-effective">{{ ext.EFFECTIVE_PRIORITY }}</span>
-						<span class="tvs-source tvs-source-{{ ext.SOURCE }}">
-							{{ ext.SOURCE_LANG }}
-							{% if ext.S_NOT_ORDERED %}<span class="tvs-not-ordered">{{ ext.NOT_ORDERED_LANG }}</span>{% endif %}
-						</span>
-						<span class="tvs-controls">
-							<button type="button" class="button2 tvs-up" aria-label="{{ lang('ACP_TEMPLATEVENTSORT_UP') }}">&uarr;</button>
-							<button type="button" class="button2 tvs-down" aria-label="{{ lang('ACP_TEMPLATEVENTSORT_DOWN') }}">&darr;</button>
-						</span>
-					</li>
-				{% endfor %}
-			</ul>
+					<div class="tvs-list-header">
+						<span></span>
+						<span>#</span>
+						<span>{{ lang('ACP_TEMPLATEVENTSORT_EXTENSION') }}</span>
+						<span>{{ lang('ACP_TEMPLATEVENTSORT_EXT_PRIORITY') }}</span>
+						<span>{{ lang('ACP_TEMPLATEVENTSORT_MANUAL_PRIORITY') }}</span>
+						<span>{{ lang('ACP_TEMPLATEVENTSORT_EFFECTIVE') }}</span>
+						<span>{{ lang('ACP_TEMPLATEVENTSORT_SOURCE') }}</span>
+						<span></span>
+					</div>
 
-			<button type="submit" class="button2" name="reset_event" value="{{ event.EVENT_NAME|e('html_attr') }}" data-confirm="{{ lang('ACP_TEMPLATEVENTSORT_RESET_CONFIRM')|e('html_attr') }}">{{ lang('ACP_TEMPLATEVENTSORT_RESET_EVENT') }}</button>
+					<ul class="tvs-list" data-event="{{ event.EVENT_NAME|e('html_attr') }}" data-lang-manual="{{ lang('ACP_TEMPLATEVENTSORT_SOURCE_MANUAL')|e('html_attr') }}">
+						{% for ext in event.extensions %}
+							<li class="tvs-row" data-ext="{{ ext.EXT_NAME|e('html_attr') }}">
+								<span class="tvs-handle" aria-hidden="true"><i class="fa fa-bars"></i></span>
+								<span class="tvs-rank">{{ ext.RANK }}</span>
+								<span class="tvs-ext">{{ ext.EXT_NAME|e }}</span>
+								<span class="tvs-ext-priority">{{ ext.EXT_PRIORITY }}</span>
+								<span class="tvs-manual">
+									<input type="number" class="tvs-priority-input" name="priority[{{ event.EVENT_NAME|e('html_attr') }}][{{ ext.EXT_NAME|e('html_attr') }}]" value="{{ ext.MANUAL_PRIORITY|e('html_attr') }}" />
+									<span class="tvs-manual-display">{{ ext.MANUAL_PRIORITY }}</span>
+								</span>
+								<span class="tvs-effective">{{ ext.EFFECTIVE_PRIORITY }}</span>
+								<span class="tvs-source-cell">
+									<span class="tvs-source tvs-source-{{ ext.SOURCE }}">{{ ext.SOURCE_LANG }}</span>
+									{% if ext.S_NOT_ORDERED %}<span class="tvs-not-ordered">{{ ext.NOT_ORDERED_LANG }}</span>{% endif %}
+								</span>
+								<span class="tvs-controls">
+									<button type="button" class="button2 tvs-up" aria-label="{{ lang('ACP_TEMPLATEVENTSORT_UP') }}"><i class="fa fa-chevron-up" aria-hidden="true"></i></button>
+									<button type="button" class="button2 tvs-down" aria-label="{{ lang('ACP_TEMPLATEVENTSORT_DOWN') }}"><i class="fa fa-chevron-down" aria-hidden="true"></i></button>
+								</span>
+							</li>
+						{% endfor %}
+					</ul>
+				</div>
 			</div>
 		{% endfor %}
 	{% endif %}
 
 	{% if S_HAS_INACTIVE %}
-		<fieldset>
+		<fieldset class="tvs-inactive-block">
 			<legend>{{ lang('ACP_TEMPLATEVENTSORT_INACTIVE') }}</legend>
 			<p>{{ lang('ACP_TEMPLATEVENTSORT_INACTIVE_EXPLAIN') }}</p>
 			<ul class="tvs-inactive">
@@ -116,11 +120,10 @@
 		</fieldset>
 	{% endif %}
 
-	<fieldset class="submit-buttons">
-		<input type="submit" name="save" value="{{ lang('ACP_TEMPLATEVENTSORT_SAVE') }}" class="button1" />
-		<input type="submit" name="reset_all" value="{{ lang('ACP_TEMPLATEVENTSORT_RESET_ALL') }}" class="button2" data-confirm="{{ lang('ACP_TEMPLATEVENTSORT_RESET_ALL_CONFIRM')|e('html_attr') }}" />
-		<span id="tvs-dirty" class="tvs-dirty" hidden>{{ lang('ACP_TEMPLATEVENTSORT_UNSAVED') }}</span>
-	</fieldset>
+	<div class="tvs-actions">
+		<button type="submit" name="save" value="1" class="button1">{{ lang('ACP_TEMPLATEVENTSORT_SAVE') }}</button>
+		<button type="submit" name="reset_all" value="1" class="button2" data-confirm="{{ lang('ACP_TEMPLATEVENTSORT_RESET_ALL_CONFIRM')|e('html_attr') }}">{{ lang('ACP_TEMPLATEVENTSORT_RESET_ALL') }}</button>
+	</div>
 </form>
 
 {% INCLUDECSS '@rxu_templateventsort/templateventsort.css' %}

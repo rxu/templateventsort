@@ -44,7 +44,6 @@ class main_module
 
 		$priority_repository = $phpbb_container->get('rxu.templateventsort.repository.priority');
 		$extension_manager = $phpbb_container->get('ext.manager');
-		$cache = $phpbb_container->get('cache');
 		$dispatcher = $phpbb_container->get('dispatcher');
 
 		$events = $this->get_events($extension_manager);
@@ -57,36 +56,25 @@ class main_module
 				trigger_error($user->lang('FORM_INVALID') . adm_back_link($this->u_action), E_USER_WARNING);
 			}
 
-			$this->handle_actions($events, $manual_priorities, $priority_repository, $cache, $request, $user);
+			$this->handle_actions($events, $manual_priorities, $priority_repository, $phpbb_container, $request, $user);
 		}
 
-		$filter_event = $request->variable('filter_event', '', true);
-		$filter_ext = $request->variable('filter_ext', '', true);
-		$only_conflicts = (bool) $request->variable('only_conflicts', 1);
-
 		$extension_priorities = $this->get_extension_priorities($dispatcher);
-		$rendered_events = $this->assign_events($events, $manual_priorities, $extension_priorities, $filter_event, $filter_ext, $only_conflicts, $template, $user);
+		$rendered_events = $this->assign_events($events, $manual_priorities, $extension_priorities, $template, $user);
 
 		foreach ($extension_manager->all_enabled() as $ext_name => $ext_path)
 		{
 			$template->assign_block_vars('ext_options', [
-				'EXT_NAME'		=> $ext_name,
-				'S_SELECTED'	=> ($filter_ext === $ext_name),
+				'EXT_NAME'	=> $ext_name,
 			]);
 		}
 
 		$inactive_count = $this->assign_inactive_priorities($events, $manual_priorities, $template);
 
 		$template->assign_vars([
-			'U_ACTION'				=> $this->u_action,
-			'MODULE_ID'				=> $request->variable('i', ''),
-			'MODULE_MODE'			=> $mode,
-			'FILTER_EVENT'			=> $filter_event,
-			'FILTER_EXT'			=> $filter_ext,
-			'S_ONLY_CONFLICTS_YES'	=> $only_conflicts,
-			'S_ONLY_CONFLICTS_NO'	=> !$only_conflicts,
-			'S_NO_EVENTS'			=> ($rendered_events === 0),
-			'S_HAS_INACTIVE'		=> ($inactive_count > 0),
+			'U_ACTION'			=> $this->u_action,
+			'S_NO_EVENTS'		=> ($rendered_events === 0),
+			'S_HAS_INACTIVE'	=> ($inactive_count > 0),
 		]);
 	}
 
@@ -154,12 +142,12 @@ class main_module
 	 * @param array $events
 	 * @param array $manual_priorities
 	 * @param \rxu\templateventsort\repository\priority_repository_interface $priority_repository
-	 * @param \phpbb\cache\service $cache
+	 * @param \phpbb\container\container $phpbb_container
 	 * @param \phpbb\request\request_interface $request
 	 * @param \phpbb\user $user
 	 * @return void
 	 */
-	protected function handle_actions($events, $manual_priorities, $priority_repository, $cache, $request, $user)
+	protected function handle_actions($events, $manual_priorities, $priority_repository, $phpbb_container, $request, $user)
 	{
 		$changed = false;
 
@@ -178,7 +166,7 @@ class main_module
 				$changed = true;
 			}
 
-			$this->finish($changed, $cache, $user);
+			$this->finish($changed, $phpbb_container, $user);
 		}
 
 		if ($request->is_set_post('reset_event'))
@@ -191,7 +179,7 @@ class main_module
 				$changed = true;
 			}
 
-			$this->finish($changed, $cache, $user);
+			$this->finish($changed, $phpbb_container, $user);
 		}
 
 		if ($request->is_set_post('reset_all'))
@@ -199,7 +187,7 @@ class main_module
 			$priority_repository->delete_all();
 			$changed = true;
 
-			$this->finish($changed, $cache, $user);
+			$this->finish($changed, $phpbb_container, $user);
 		}
 
 		$posted_events = $request->variable('events', ['']);
@@ -241,7 +229,7 @@ class main_module
 			$priority_repository->save_event_priorities($event_name, $new_priorities, $active_ext_names);
 		}
 
-		$this->finish($changed, $cache, $user);
+		$this->finish($changed, $phpbb_container, $user);
 	}
 
 	/**
@@ -250,34 +238,16 @@ class main_module
 	 * @param array $events
 	 * @param array $manual_priorities
 	 * @param array $extension_priorities
-	 * @param string $filter_event
-	 * @param string $filter_ext
-	 * @param bool $only_conflicts
 	 * @param \phpbb\template\template $template
 	 * @param \phpbb\user $user
 	 * @return int Number of rendered events
 	 */
-	protected function assign_events($events, $manual_priorities, $extension_priorities, $filter_event, $filter_ext, $only_conflicts, $template, $user)
+	protected function assign_events($events, $manual_priorities, $extension_priorities, $template, $user)
 	{
 		$rendered_events = 0;
 
 		foreach ($events as $event_name => $event_extensions)
 		{
-			if ($only_conflicts && count($event_extensions) < 2)
-			{
-				continue;
-			}
-
-			if ($filter_event !== '' && stripos($event_name, $filter_event) === false)
-			{
-				continue;
-			}
-
-			if ($filter_ext !== '' && !isset($event_extensions[$filter_ext]))
-			{
-				continue;
-			}
-
 			$rows = [];
 			$order = 0;
 			$event_has_manual = false;
@@ -334,6 +304,8 @@ class main_module
 
 			$template->assign_block_vars('events', [
 				'EVENT_NAME'	=> $event_name,
+				'EVENT_INDEX'	=> $rendered_events,
+				'EXT_COUNT'		=> count($rows),
 				'S_MULTIPLE'	=> (count($rows) > 1),
 			]);
 
@@ -399,20 +371,62 @@ class main_module
 	}
 
 	/**
-	 * Purge the cache if needed and redirect back to the module.
+	 * Purge the Twig cache if needed and redirect back to the module.
 	 *
 	 * @param bool $changed
-	 * @param \phpbb\cache\service $cache
+	 * @param \phpbb\container\container $phpbb_container
 	 * @param \phpbb\user $user
 	 * @return void
 	 */
-	protected function finish($changed, $cache, $user)
+	protected function finish($changed, $phpbb_container, $user)
 	{
 		if ($changed)
 		{
-			$cache->purge();
+			$this->purge_twig_cache($phpbb_container);
 		}
 
 		trigger_error($user->lang('ACP_TEMPLATEVENTSORT_SAVED') . adm_back_link($this->u_action));
+	}
+
+	/**
+	 * Remove only the Twig compiled template cache.
+	 *
+	 * This is intentionally narrower than purging the whole phpBB cache:
+	 * priorities are baked into compiled templates, so only those need to be
+	 * rebuilt. Database/config/container caches remain untouched.
+	 *
+	 * @param \phpbb\container\container $phpbb_container
+	 * @return void
+	 */
+	protected function purge_twig_cache($phpbb_container)
+	{
+		if (!$phpbb_container->hasParameter('core.template.cache_path'))
+		{
+			return;
+		}
+
+		$cache_path = $phpbb_container->getParameter('core.template.cache_path');
+
+		if (!$cache_path || !is_dir($cache_path))
+		{
+			return;
+		}
+
+		if (function_exists('opcache_invalidate'))
+		{
+			$iterator = new \RecursiveIteratorIterator(
+				new \RecursiveDirectoryIterator($cache_path, \FilesystemIterator::SKIP_DOTS)
+			);
+
+			foreach ($iterator as $file)
+			{
+				if ($file->isFile())
+				{
+					@opcache_invalidate($file->getPathname(), true);
+				}
+			}
+		}
+
+		$phpbb_container->get('filesystem')->remove($cache_path);
 	}
 }
