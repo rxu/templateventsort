@@ -278,12 +278,24 @@
 }
 
 .tvs-event-header h2 {
-	flex: 1;
+	flex: 0 1 auto;
+	min-width: 0;
 	margin: 0;
 	color: #263646;
 	font-size: 1.05em;
 	font-weight: 600;
 	overflow-wrap: anywhere;
+}
+
+.tvs-event-meta {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: 6px;
+}
+
+.tvs-reset-event {
+	margin-left: auto;
 }
 
 .tvs-toggle {

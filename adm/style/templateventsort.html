@@ -92,11 +92,13 @@
 						<i class="fa fa-chevron-up" aria-hidden="true"></i>
 					</button>
 					<h2>{{ event.EVENT_NAME|e }}</h2>
-					<span class="tvs-count" title="{{ lang('ACP_TEMPLATEVENTSORT_EXTENSIONS') }}">{{ event.EXT_COUNT }}</span>
-					{% if event.S_MANUAL %}
-						<span class="tvs-manual-badge"><i class="fa fa-pencil" aria-hidden="true"></i> {{ event.MANUAL_LANG }}</span>
-					{% endif %}
-					<input type="submit" class="button2" name="reset_event[{{ event.EVENT_NAME|e('html_attr') }}]" value="{{ lang('ACP_TEMPLATEVENTSORT_RESET_EVENT') }}" data-confirm="{{ lang('ACP_TEMPLATEVENTSORT_RESET_CONFIRM')|e('html_attr') }}" />
+					<span class="tvs-event-meta">
+						<span class="tvs-count" title="{{ lang('ACP_TEMPLATEVENTSORT_EXTENSIONS') }}">{{ event.EXT_COUNT }}</span>
+						{% if event.S_MANUAL %}
+							<span class="tvs-manual-badge"><i class="fa fa-pencil" aria-hidden="true"></i> {{ event.MANUAL_LANG }}</span>
+						{% endif %}
+					</span>
+					<input type="submit" class="button2 tvs-reset-event" name="reset_event[{{ event.EVENT_NAME|e('html_attr') }}]" value="{{ lang('ACP_TEMPLATEVENTSORT_RESET_EVENT') }}" data-confirm="{{ lang('ACP_TEMPLATEVENTSORT_RESET_CONFIRM')|e('html_attr') }}" />
 				</div>
 
 				<div class="tvs-event-body">
