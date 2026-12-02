@@ -56,7 +56,7 @@ class main_module
 
 		$extension_options = [];
 
-		foreach ($extension_manager->all_enabled() as $ext_name => $ext_path)
+		foreach (array_keys($extension_manager->all_enabled()) as $ext_name)
 		{
 			$display_name = $ext_name;
 
@@ -326,7 +326,6 @@ class main_module
 				'EVENT_NAME'	=> $event_name,
 				'EVENT_INDEX'	=> $rendered_events,
 				'EXT_COUNT'		=> count($rows),
-				'S_MULTIPLE'	=> (count($rows) > 1),
 				'S_MANUAL'		=> $event_has_manual,
 				'MANUAL_LANG'	=> $user->lang('ACP_TEMPLATEVENTSORT_MANUAL_BADGE'),
 			]);
@@ -341,7 +340,6 @@ class main_module
 					'RANK'				=> $index + 1,
 					'SOURCE'			=> $row['source'],
 					'SOURCE_LANG'		=> $user->lang('ACP_TEMPLATEVENTSORT_SOURCE_' . strtoupper($row['source'])),
-					'S_MANUAL'			=> ($row['manual_priority'] !== null),
 					'S_NOT_ORDERED'		=> ($event_has_manual && $row['manual_priority'] === null),
 					'NOT_ORDERED_LANG'	=> $user->lang('ACP_TEMPLATEVENTSORT_NOT_ORDERED'),
 				]);

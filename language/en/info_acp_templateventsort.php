@@ -24,7 +24,6 @@ $lang = array_merge($lang, [
 	'ACP_TEMPLATEVENTSORT_EXTENSION'		=> 'Extension',
 	'ACP_TEMPLATEVENTSORT_EXTENSIONS'		=> 'extensions',
 	'ACP_TEMPLATEVENTSORT_EXT_PRIORITY'		=> 'Extension value',
-	'ACP_TEMPLATEVENTSORT_FILTER'			=> 'Filter',
 	'ACP_TEMPLATEVENTSORT_FILTER_EVENT'		=> 'Template event',
 	'ACP_TEMPLATEVENTSORT_FILTER_EXTENSION'	=> 'Extensions',
 	'ACP_TEMPLATEVENTSORT_FILTER_PLACEHOLDER'=> 'Type an event name',

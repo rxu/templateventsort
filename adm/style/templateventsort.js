@@ -32,7 +32,7 @@
 	function renumber(list) {
 		var rows = list.querySelectorAll('.tvs-row');
 		var count = rows.length;
-		var manualLabel = list.getAttribute('data-lang-manual') || 'manual';
+		var manualLabel = list.getAttribute('data-lang-manual') || '';
 
 		each(rows, function (row, index) {
 			var input = row.querySelector('.tvs-priority-input');
@@ -120,7 +120,7 @@
 				var manualDisplay = row ? row.querySelector('.tvs-manual-display') : null;
 				var source = row ? row.querySelector('.tvs-source') : null;
 				var notOrdered = row ? row.querySelector('.tvs-not-ordered') : null;
-				var manualLabel = list.getAttribute('data-lang-manual') || 'manual';
+				var manualLabel = list.getAttribute('data-lang-manual') || '';
 
 				if (manualDisplay) {
 					manualDisplay.textContent = event.target.value;
