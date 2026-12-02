@@ -327,6 +327,8 @@ class main_module
 				'EVENT_INDEX'	=> $rendered_events,
 				'EXT_COUNT'		=> count($rows),
 				'S_MULTIPLE'	=> (count($rows) > 1),
+				'S_MANUAL'		=> $event_has_manual,
+				'MANUAL_LANG'	=> $user->lang('ACP_TEMPLATEVENTSORT_MANUAL_BADGE'),
 			]);
 
 			foreach ($rows as $index => $row)

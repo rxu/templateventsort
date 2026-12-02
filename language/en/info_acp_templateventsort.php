@@ -32,6 +32,7 @@ $lang = array_merge($lang, [
 	'ACP_TEMPLATEVENTSORT_FILTERS_TITLE'	=> 'Filter template events',
 	'ACP_TEMPLATEVENTSORT_INACTIVE'			=> 'Inactive manual settings',
 	'ACP_TEMPLATEVENTSORT_INACTIVE_EXPLAIN'	=> 'These manual values belong to extensions which are currently disabled or no longer provide the template event. They are not used while the extension is inactive, but will apply again when it is re-enabled.',
+	'ACP_TEMPLATEVENTSORT_MANUAL_BADGE'		=> 'Manual',
 	'ACP_TEMPLATEVENTSORT_MANUAL_PRIORITY'	=> 'Manual value',
 	'ACP_TEMPLATEVENTSORT_NO_EVENTS'		=> 'No template events were found.',
 	'ACP_TEMPLATEVENTSORT_NO_MATCHES'		=> 'No template events match the current filter.',

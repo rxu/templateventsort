@@ -84,6 +84,9 @@ class templateventsort_acp_test extends \phpbb_functional_test_case
 			'save'		=> '1',
 		]);
 
+		$crawler = self::request('GET', $this->get_module_url());
+		$this->assertGreaterThan(0, $crawler->filter('.tvs-manual-badge')->count());
+
 		$crawler = self::request('GET', 'index.php');
 		$quick_link_texts = $this->get_quick_link_texts($crawler);
 
