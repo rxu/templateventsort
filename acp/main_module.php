@@ -244,9 +244,8 @@ class main_module
 			if ($old_priorities !== $new_priorities)
 			{
 				$changed = true;
+				$priority_repository->save_event_priorities($event_name, $new_priorities, $active_ext_names);
 			}
-
-			$priority_repository->save_event_priorities($event_name, $new_priorities, $active_ext_names);
 		}
 
 		$this->finish($changed, $phpbb_container, $user);
