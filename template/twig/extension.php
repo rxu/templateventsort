@@ -12,6 +12,20 @@ namespace rxu\templateventsort\template\twig;
 
 class extension extends \phpbb\template\twig\extension
 {
+	/** @var \rxu\templateventsort\priority\extension_priority_provider|null */
+	protected $extension_priority_provider;
+
+	/**
+	 * Set the extension priority provider
+	 *
+	 * @param \rxu\templateventsort\priority\extension_priority_provider $extension_priority_provider
+	 * @return void
+	 */
+	public function set_extension_priority_provider(\rxu\templateventsort\priority\extension_priority_provider $extension_priority_provider)
+	{
+		$this->extension_priority_provider = $extension_priority_provider;
+	}
+
 	/**
 	* Returns the token parser instance to add to the existing list.
 	*
@@ -24,7 +38,7 @@ class extension extends \phpbb\template\twig\extension
 			new \phpbb\template\twig\tokenparser\includeparser,
 			new \phpbb\template\twig\tokenparser\includejs,
 			new \phpbb\template\twig\tokenparser\includecss,
-			new \rxu\templateventsort\template\twig\tokenparser\event($this->environment),
+			new \rxu\templateventsort\template\twig\tokenparser\event($this->environment, $this->extension_priority_provider),
 			new \phpbb\template\twig\tokenparser\includephp($this->environment),
 			new \phpbb\template\twig\tokenparser\php($this->environment),
 		);

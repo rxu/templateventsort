@@ -9,6 +9,12 @@ services:
             - '@dbal.conn'
             - '%rxu.templateventsort.tables.priorities%'
 
+    rxu.templateventsort.priority.extension_priority_provider:
+        class: rxu\templateventsort\priority\extension_priority_provider
+        public: true
+        arguments:
+            - '@dispatcher'
+
     rxu.templateventsort.template.twig.environment:
         decorates: template.twig.environment
         parent: template.twig.environment
@@ -20,3 +26,5 @@ services:
         decorates: template.twig.extensions.phpbb
         parent: template.twig.extensions.phpbb
         class: rxu\templateventsort\template\twig\extension
+        calls:
+            - [set_extension_priority_provider, ['@rxu.templateventsort.priority.extension_priority_provider']]

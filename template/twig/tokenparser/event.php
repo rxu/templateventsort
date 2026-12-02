@@ -22,28 +22,15 @@ class event extends \Twig\TokenParser\AbstractTokenParser
 	 * Constructor
 	 *
 	 * @param \phpbb\template\twig\environment $environment
+	 * @param \rxu\templateventsort\priority\extension_priority_provider $extension_priority_provider
 	 */
-	public function __construct(\phpbb\template\twig\environment $environment)
+	public function __construct(
+		\phpbb\template\twig\environment $environment,
+		?\rxu\templateventsort\priority\extension_priority_provider $extension_priority_provider = null
+	)
 	{
 		$this->environment = $environment;
-		$phpbb_dispatcher = $this->environment->get_phpbb_dispatcher();
-
-		$template_event_priority_array = [];
-		/**
-		 * Allows assigning priority to template events
-		 *
-		 * @event rxu.templateventsort.twig_event_tokenparser_constructor
-		 * @var	array	template_event_priority_array	Array with template event priority assignments per extension namespace
-		 * @since 1.0.0
-		 */
-		if ($phpbb_dispatcher)
-		{
-			$vars = ['template_event_priority_array'];
-			extract($phpbb_dispatcher->trigger_event('rxu.templateventsort.twig_event_tokenparser_constructor', compact($vars)));
-		}
-
-		$this->template_event_priority_array = $template_event_priority_array;
-		unset($template_event_priority_array);
+		$this->template_event_priority_array = $extension_priority_provider ? $extension_priority_provider->get_priorities() : [];
 	}
 
 	/**

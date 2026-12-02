@@ -35,8 +35,8 @@ class main_module
 		add_form_key($form_key);
 
 		$priority_repository = $phpbb_container->get('rxu.templateventsort.repository.priority');
+		$extension_priority_provider = $phpbb_container->get('rxu.templateventsort.priority.extension_priority_provider');
 		$extension_manager = $phpbb_container->get('ext.manager');
-		$dispatcher = $phpbb_container->get('dispatcher');
 
 		$events = $this->get_events($extension_manager);
 		$manual_priorities = $priority_repository->get_all();
@@ -51,7 +51,7 @@ class main_module
 			$this->handle_actions($events, $manual_priorities, $priority_repository, $phpbb_container, $request, $user);
 		}
 
-		$extension_priorities = $this->get_extension_priorities($dispatcher);
+		$extension_priorities = $extension_priority_provider->get_priorities();
 		$rendered_events = $this->assign_events($events, $manual_priorities, $extension_priorities, $template, $user);
 
 		$extension_options = [];
@@ -138,29 +138,6 @@ class main_module
 		ksort($events);
 
 		return $events;
-	}
-
-	/**
-	 * Get priorities supplied by extensions through the PHP event.
-	 *
-	 * @param \phpbb\event\dispatcher_interface $dispatcher
-	 * @return array
-	 */
-	protected function get_extension_priorities($dispatcher)
-	{
-		$template_event_priority_array = [];
-
-		/**
-		 * Allows assigning priority to template events
-		 *
-		 * @event rxu.templateventsort.twig_event_tokenparser_constructor
-		 * @var array template_event_priority_array Array with template event priority assignments per extension namespace
-		 * @since 1.0.0
-		 */
-		$vars = ['template_event_priority_array'];
-		extract($dispatcher->trigger_event('rxu.templateventsort.twig_event_tokenparser_constructor', compact($vars)));
-
-		return is_array($template_event_priority_array) ? $template_event_priority_array : [];
 	}
 
 	/**
