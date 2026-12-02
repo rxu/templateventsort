@@ -150,6 +150,13 @@ class main_module
 	{
 		$template_event_priority_array = [];
 
+		/**
+		 * Allows assigning priority to template events
+		 *
+		 * @event rxu.templateventsort.twig_event_tokenparser_constructor
+		 * @var array template_event_priority_array Array with template event priority assignments per extension namespace
+		 * @since 1.0.0
+		 */
 		$vars = ['template_event_priority_array'];
 		extract($dispatcher->trigger_event('rxu.templateventsort.twig_event_tokenparser_constructor', compact($vars)));
 
