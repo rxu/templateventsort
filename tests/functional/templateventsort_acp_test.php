@@ -124,7 +124,7 @@ class templateventsort_acp_test extends \phpbb_functional_test_case
 		]);
 
 		$this->post_acp([
-			'reset_event'	=> $event_name,
+			'reset_event'	=> [$event_name => '1'],
 		]);
 
 		$db = $this->get_db();
@@ -157,11 +157,13 @@ class templateventsort_acp_test extends \phpbb_functional_test_case
 		$this->assertStringContainsString($event_name, $crawler->text());
 		$this->assertStringContainsString($ext_name, $crawler->text());
 
+		$encoded_inactive = rtrim(strtr(base64_encode(json_encode([
+			'event'	=> $event_name,
+			'ext'	=> $ext_name,
+		])), '+/', '-_'), '=');
+
 		$this->post_acp([
-			'delete_inactive'	=> rtrim(strtr(base64_encode(json_encode([
-				'event'	=> $event_name,
-				'ext'	=> $ext_name,
-			])), '+/', '-_'), '='),
+			'delete_inactive'	=> [$encoded_inactive => '1'],
 		]);
 
 		$sql = 'SELECT COUNT(*) AS priority_count

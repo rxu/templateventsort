@@ -64,8 +64,20 @@ class main_module
 
 		foreach ($extension_manager->all_enabled() as $ext_name => $ext_path)
 		{
+			$display_name = $ext_name;
+
+			try
+			{
+				$metadata_manager = $extension_manager->create_extension_metadata_manager($ext_name);
+				$display_name = $metadata_manager->get_metadata('display-name');
+			}
+			catch (\Exception $e)
+			{
+			}
+
 			$template->assign_block_vars('ext_options', [
-				'EXT_NAME'	=> $ext_name,
+				'EXT_NAME'			=> $ext_name,
+				'EXT_DISPLAY_NAME'	=> $display_name,
 			]);
 		}
 
@@ -153,7 +165,15 @@ class main_module
 
 		if ($request->is_set_post('delete_inactive'))
 		{
-			$encoded = $request->variable('delete_inactive', '', true);
+			$delete_inactive = $request->variable('delete_inactive', ['' => '']);
+			$encoded = '';
+
+			if (is_array($delete_inactive) && !empty($delete_inactive))
+			{
+				$delete_keys = array_keys($delete_inactive);
+				$encoded = (string) $delete_keys[0];
+			}
+
 			$encoded = strtr($encoded, '-_', '+/');
 			$encoded .= str_repeat('=', (4 - strlen($encoded) % 4) % 4);
 
@@ -171,12 +191,20 @@ class main_module
 
 		if ($request->is_set_post('reset_event'))
 		{
-			$event_name = $request->variable('reset_event', '', true);
+			$reset_events = $request->variable('reset_event', ['' => '']);
 
-			if (isset($events[$event_name]))
+			if (!is_array($reset_events))
 			{
-				$priority_repository->delete_event($event_name);
-				$changed = true;
+				$reset_events = [$reset_events => true];
+			}
+
+			foreach (array_keys($reset_events) as $event_name)
+			{
+				if (isset($events[$event_name]))
+				{
+					$priority_repository->delete_event($event_name);
+					$changed = true;
+				}
 			}
 
 			$this->finish($changed, $phpbb_container, $user);

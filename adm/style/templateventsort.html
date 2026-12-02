@@ -8,7 +8,11 @@
 	{{ lang('ACP_TEMPLATEVENTSORT_UNSAVED') }}
 </div>
 
-<div class="tvs-filters" role="search" aria-label="{{ lang('ACP_TEMPLATEVENTSORT_FILTER') }}">
+<div class="tvs-filters" role="search" aria-labelledby="tvs-filters-title">
+	<div class="tvs-filters-title" id="tvs-filters-title">
+		<i class="fa fa-filter" aria-hidden="true"></i>
+		{{ lang('ACP_TEMPLATEVENTSORT_FILTERS_TITLE') }}
+	</div>
 	<div class="tvs-filter-field">
 		<label for="tvs-filter-event">{{ lang('ACP_TEMPLATEVENTSORT_FILTER_EVENT') }}</label>
 		<input type="search" id="tvs-filter-event" placeholder="{{ lang('ACP_TEMPLATEVENTSORT_FILTER_PLACEHOLDER')|e('html_attr') }}" />
@@ -19,7 +23,7 @@
 			<option value="">{{ lang('ACP_TEMPLATEVENTSORT_ALL_EXTENSIONS') }}</option>
 			{% if loops.ext_options is defined %}
 				{% for ext in loops.ext_options %}
-					<option value="{{ ext.EXT_NAME|e('html_attr') }}">{{ ext.EXT_NAME|e }}</option>
+					<option value="{{ ext.EXT_NAME|e('html_attr') }}">{{ ext.EXT_DISPLAY_NAME|e }}{% if ext.EXT_DISPLAY_NAME != ext.EXT_NAME %} ({{ ext.EXT_NAME|e }}){% endif %}</option>
 				{% endfor %}
 			{% endif %}
 		</select>
@@ -31,18 +35,38 @@
 		</label>
 	</div>
 	<div class="tvs-filter-actions">
-		<button type="button" id="tvs-filter-reset" class="button2">{{ lang('ACP_TEMPLATEVENTSORT_FILTER_RESET') }}</button>
+		<input type="button" id="tvs-filter-reset" class="button2" value="{{ lang('ACP_TEMPLATEVENTSORT_FILTER_RESET') }}" />
 		<span class="tvs-filter-count">{{ lang('ACP_TEMPLATEVENTSORT_SHOWING') }} <strong id="tvs-filter-count"></strong></span>
 	</div>
 </div>
 
 <p id="tvs-filter-empty" class="tvs-no-events" hidden>{{ lang('ACP_TEMPLATEVENTSORT_NO_MATCHES') }}</p>
 
+{% if not S_NO_EVENTS %}
+	<div class="tvs-pagination" id="tvs-pagination">
+		<div class="tvs-per-page">
+			<label for="tvs-per-page">{{ lang('ACP_TEMPLATEVENTSORT_PER_PAGE') }}</label>
+			<input type="number" id="tvs-per-page" min="0" step="1" value="20" />
+			<span class="tvs-per-page-hint">{{ lang('ACP_TEMPLATEVENTSORT_PER_PAGE_EXPLAIN') }}</span>
+		</div>
+		<div class="tvs-page-controls">
+			<input type="button" id="tvs-page-prev" class="button2" value="{{ lang('ACP_TEMPLATEVENTSORT_PREV') }}" />
+			<span class="tvs-page-numbers" id="tvs-page-numbers"></span>
+			<input type="button" id="tvs-page-next" class="button2" value="{{ lang('ACP_TEMPLATEVENTSORT_NEXT') }}" />
+			<span class="tvs-page-info">{{ lang('ACP_TEMPLATEVENTSORT_PAGE') }} <span id="tvs-page-info"></span></span>
+		</div>
+	</div>
+{% endif %}
+
 <form id="tvs-form" method="post" action="{{ U_ACTION }}">
 	{{ S_FORM_TOKEN }}
 
 	<div class="tvs-actions tvs-actions-top">
-		<button type="submit" name="save" value="1" class="button1">{{ lang('ACP_TEMPLATEVENTSORT_SAVE') }}</button>
+		<input type="submit" name="save" value="{{ lang('ACP_TEMPLATEVENTSORT_SAVE') }}" class="button1" />
+		<span class="tvs-view-actions">
+			<input type="button" id="tvs-collapse-all" class="button2" value="{{ lang('ACP_TEMPLATEVENTSORT_COLLAPSE_ALL') }}" />
+			<input type="button" id="tvs-expand-all" class="button2" value="{{ lang('ACP_TEMPLATEVENTSORT_EXPAND_ALL') }}" />
+		</span>
 	</div>
 
 	{% if S_NO_EVENTS %}
@@ -58,7 +82,7 @@
 					</button>
 					<h2>{{ event.EVENT_NAME|e }}</h2>
 					<span class="tvs-count" title="{{ lang('ACP_TEMPLATEVENTSORT_EXTENSIONS') }}">{{ event.EXT_COUNT }}</span>
-					<button type="submit" class="button2" name="reset_event" value="{{ event.EVENT_NAME|e('html_attr') }}" data-confirm="{{ lang('ACP_TEMPLATEVENTSORT_RESET_CONFIRM')|e('html_attr') }}">{{ lang('ACP_TEMPLATEVENTSORT_RESET_EVENT') }}</button>
+					<input type="submit" class="button2" name="reset_event[{{ event.EVENT_NAME|e('html_attr') }}]" value="{{ lang('ACP_TEMPLATEVENTSORT_RESET_EVENT') }}" data-confirm="{{ lang('ACP_TEMPLATEVENTSORT_RESET_CONFIRM')|e('html_attr') }}" />
 				</div>
 
 				<div class="tvs-event-body">
@@ -92,8 +116,8 @@
 									{% if ext.S_NOT_ORDERED %}<span class="tvs-not-ordered">{{ ext.NOT_ORDERED_LANG }}</span>{% endif %}
 								</span>
 								<span class="tvs-controls">
-									<button type="button" class="button2 tvs-up" aria-label="{{ lang('ACP_TEMPLATEVENTSORT_UP') }}"><i class="fa fa-chevron-up" aria-hidden="true"></i></button>
-									<button type="button" class="button2 tvs-down" aria-label="{{ lang('ACP_TEMPLATEVENTSORT_DOWN') }}"><i class="fa fa-chevron-down" aria-hidden="true"></i></button>
+									<button type="button" class="tvs-up" aria-label="{{ lang('ACP_TEMPLATEVENTSORT_UP') }}"><i class="fa fa-chevron-up" aria-hidden="true"></i></button>
+									<button type="button" class="tvs-down" aria-label="{{ lang('ACP_TEMPLATEVENTSORT_DOWN') }}"><i class="fa fa-chevron-down" aria-hidden="true"></i></button>
 								</span>
 							</li>
 						{% endfor %}
@@ -113,7 +137,7 @@
 						<span class="tvs-inactive-event">{{ row.EVENT_NAME|e }}</span>
 						<span class="tvs-inactive-ext">{{ row.EXT_NAME|e }}</span>
 						<span class="tvs-inactive-priority">{{ row.PRIORITY }}</span>
-						<button type="submit" class="button2" name="delete_inactive" value="{{ row.VALUE|e('html_attr') }}">{{ lang('ACP_TEMPLATEVENTSORT_REMOVE') }}</button>
+						<input type="submit" class="button2" name="delete_inactive[{{ row.VALUE|e('html_attr') }}]" value="{{ lang('ACP_TEMPLATEVENTSORT_REMOVE') }}" />
 					</li>
 				{% endfor %}
 			</ul>
@@ -121,8 +145,8 @@
 	{% endif %}
 
 	<div class="tvs-actions">
-		<button type="submit" name="save" value="1" class="button1">{{ lang('ACP_TEMPLATEVENTSORT_SAVE') }}</button>
-		<button type="submit" name="reset_all" value="1" class="button2" data-confirm="{{ lang('ACP_TEMPLATEVENTSORT_RESET_ALL_CONFIRM')|e('html_attr') }}">{{ lang('ACP_TEMPLATEVENTSORT_RESET_ALL') }}</button>
+		<input type="submit" name="save" value="{{ lang('ACP_TEMPLATEVENTSORT_SAVE') }}" class="button1" />
+		<input type="submit" name="reset_all" value="{{ lang('ACP_TEMPLATEVENTSORT_RESET_ALL') }}" class="button2" data-confirm="{{ lang('ACP_TEMPLATEVENTSORT_RESET_ALL_CONFIRM')|e('html_attr') }}" />
 	</div>
 </form>
 

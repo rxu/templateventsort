@@ -159,55 +159,301 @@
 		var resetFilter = document.getElementById('tvs-filter-reset');
 		var count = document.getElementById('tvs-filter-count');
 		var emptyMessage = document.getElementById('tvs-filter-empty');
-		var eventBlocks = document.querySelectorAll('.tvs-event');
+		var pagination = document.getElementById('tvs-pagination');
+		var perPageInput = document.getElementById('tvs-per-page');
+		var prevButton = document.getElementById('tvs-page-prev');
+		var nextButton = document.getElementById('tvs-page-next');
+		var pageNumbers = document.getElementById('tvs-page-numbers');
+		var pageInfo = document.getElementById('tvs-page-info');
+		var eventBlocks = Array.prototype.slice.call(document.querySelectorAll('.tvs-event'));
+		var defaultPerPage = 20;
+		var currentPage = 1;
 
 		if (!eventFilter || !extFilter || !conflictsFilter) {
 			return;
 		}
 
-		function applyFilters() {
-			var eventNeedle = (eventFilter.value || '').toLowerCase();
-			var extName = extFilter.value;
-			var onlyConflicts = conflictsFilter.checked;
-			var visible = 0;
-
-			each(eventBlocks, function (eventBlock) {
-				var eventName = (eventBlock.getAttribute('data-event') || '').toLowerCase();
-				var rows = eventBlock.querySelectorAll('.tvs-row');
-				var matchesEvent = !eventNeedle || eventName.indexOf(eventNeedle) !== -1;
-				var matchesExtension = !extName || hasExtension(eventBlock, extName);
-				var matchesConflicts = !onlyConflicts || rows.length > 1;
-
-				eventBlock.hidden = !(matchesEvent && matchesExtension && matchesConflicts);
-
-				if (!eventBlock.hidden) {
-					visible++;
-				}
-			});
-
-			if (count) {
-				count.textContent = visible + ' / ' + eventBlocks.length;
+		function getPerPage() {
+			if (!perPageInput) {
+				return defaultPerPage;
 			}
 
-			if (emptyMessage) {
-				emptyMessage.hidden = !(visible === 0 && eventBlocks.length > 0);
+			var value = parseInt(perPageInput.value, 10);
+
+			if (isNaN(value) || value < 0) {
+				return defaultPerPage;
+			}
+
+			return value;
+		}
+
+		function storePerPage(value) {
+			try {
+				window.localStorage.setItem('tvs_per_page', String(value));
+			}
+			catch (e) {
 			}
 		}
 
-		eventFilter.addEventListener('input', applyFilters);
-		extFilter.addEventListener('change', applyFilters);
-		conflictsFilter.addEventListener('change', applyFilters);
+		function restorePerPage() {
+			if (!perPageInput) {
+				return;
+			}
+
+			var saved = null;
+
+			try {
+				saved = window.localStorage.getItem('tvs_per_page');
+			}
+			catch (e) {
+			}
+
+			if (saved !== null && saved !== '') {
+				var value = parseInt(saved, 10);
+
+				if (!isNaN(value) && value >= 0) {
+					perPageInput.value = value;
+				}
+			}
+		}
+
+		function matchesFilters(eventBlock) {
+			var eventNeedle = (eventFilter.value || '').toLowerCase();
+			var eventName = (eventBlock.getAttribute('data-event') || '').toLowerCase();
+			var rows = eventBlock.querySelectorAll('.tvs-row');
+
+			if (eventNeedle && eventName.indexOf(eventNeedle) === -1) {
+				return false;
+			}
+
+			if (extFilter.value && !hasExtension(eventBlock, extFilter.value)) {
+				return false;
+			}
+
+			return !conflictsFilter.checked || rows.length > 1;
+		}
+
+		function addPageButton(page) {
+			var button = document.createElement('input');
+
+			button.type = 'button';
+			button.className = 'button2 tvs-page-btn' + (page === currentPage ? ' tvs-page-current' : '');
+			button.value = page;
+			button.setAttribute('data-page', page);
+
+			if (page === currentPage) {
+				button.disabled = true;
+			}
+
+			pageNumbers.appendChild(button);
+		}
+
+		function addPageEllipsis() {
+			var ellipsis = document.createElement('span');
+
+			ellipsis.className = 'tvs-page-ellipsis';
+			ellipsis.textContent = '…';
+			pageNumbers.appendChild(ellipsis);
+		}
+
+		function renderPageNumbers(pages) {
+			if (!pageNumbers) {
+				return;
+			}
+
+			pageNumbers.innerHTML = '';
+
+			if (pages <= 1) {
+				return;
+			}
+
+			var pageSet = {};
+
+			if (pages <= 7) {
+				for (var page = 1; page <= pages; page++) {
+					pageSet[page] = true;
+				}
+			}
+			else {
+				pageSet[1] = true;
+				pageSet[pages] = true;
+				pageSet[currentPage] = true;
+
+				if (currentPage > 1) {
+					pageSet[currentPage - 1] = true;
+				}
+
+				if (currentPage < pages) {
+					pageSet[currentPage + 1] = true;
+				}
+			}
+
+			var pageList = Object.keys(pageSet).map(Number).sort(function (a, b) {
+				return a - b;
+			});
+			var previousPage = 0;
+
+			each(pageList, function (page) {
+				if (previousPage && page - previousPage > 1) {
+					addPageEllipsis();
+				}
+
+				addPageButton(page);
+				previousPage = page;
+			});
+		}
+
+		function scrollToPagination() {
+			if (pagination && pagination.scrollIntoView) {
+				pagination.scrollIntoView({block: 'start'});
+			}
+		}
+
+		function renderList() {
+			var perPage = getPerPage();
+			var filtered = [];
+
+			each(eventBlocks, function (eventBlock) {
+				if (matchesFilters(eventBlock)) {
+					filtered.push(eventBlock);
+				}
+			});
+
+			var total = filtered.length;
+			var pages = perPage === 0 ? 1 : Math.max(1, Math.ceil(total / perPage));
+
+			if (currentPage > pages) {
+				currentPage = pages;
+			}
+
+			if (currentPage < 1) {
+				currentPage = 1;
+			}
+
+			var start = perPage === 0 ? 0 : (currentPage - 1) * perPage;
+			var end = perPage === 0 ? total : Math.min(total, start + perPage);
+
+			each(eventBlocks, function (eventBlock) {
+				eventBlock.hidden = true;
+			});
+
+			for (var index = start; index < end; index++) {
+				filtered[index].hidden = false;
+			}
+
+			if (count) {
+				count.textContent = total + ' / ' + eventBlocks.length;
+			}
+
+			if (emptyMessage) {
+				emptyMessage.hidden = !(total === 0 && eventBlocks.length > 0);
+			}
+
+			if (pagination) {
+				pagination.hidden = eventBlocks.length === 0;
+			}
+
+			if (prevButton) {
+				prevButton.disabled = (currentPage <= 1 || perPage === 0);
+			}
+
+			if (nextButton) {
+				nextButton.disabled = (currentPage >= pages || perPage === 0);
+			}
+
+			if (pageInfo) {
+				pageInfo.textContent = total === 0 ? '0 / 0' : (currentPage + ' / ' + pages);
+			}
+
+			renderPageNumbers(perPage === 0 ? 1 : pages);
+		}
+
+		eventFilter.addEventListener('input', function () {
+			currentPage = 1;
+			renderList();
+		});
+
+		extFilter.addEventListener('change', function () {
+			currentPage = 1;
+			renderList();
+		});
+
+		conflictsFilter.addEventListener('change', function () {
+			currentPage = 1;
+			renderList();
+		});
+
+		if (perPageInput) {
+			perPageInput.addEventListener('change', function () {
+				var value = getPerPage();
+
+				perPageInput.value = value;
+				storePerPage(value);
+				currentPage = 1;
+				renderList();
+			});
+		}
+
+		if (prevButton) {
+			prevButton.addEventListener('click', function () {
+				if (currentPage > 1) {
+					currentPage--;
+					renderList();
+					scrollToPagination();
+				}
+			});
+		}
+
+		if (nextButton) {
+			nextButton.addEventListener('click', function () {
+				currentPage++;
+				renderList();
+				scrollToPagination();
+			});
+		}
+
+		if (pageNumbers) {
+			pageNumbers.addEventListener('click', function (event) {
+				var target = event.target;
+
+				if (target && target.classList && target.classList.contains('tvs-page-btn') && !target.disabled) {
+					currentPage = parseInt(target.getAttribute('data-page'), 10) || 1;
+					renderList();
+					scrollToPagination();
+				}
+			});
+		}
 
 		if (resetFilter) {
 			resetFilter.addEventListener('click', function () {
 				eventFilter.value = '';
 				extFilter.value = '';
 				conflictsFilter.checked = true;
-				applyFilters();
+				currentPage = 1;
+				renderList();
 			});
 		}
 
-		applyFilters();
+		restorePerPage();
+		renderList();
+	}
+
+	function setEventCollapsed(eventBlock, collapsed) {
+		eventBlock.classList.toggle('tvs-collapsed', collapsed);
+
+		var button = eventBlock.querySelector('.tvs-toggle');
+
+		if (!button) {
+			return;
+		}
+
+		var icon = button.querySelector('.fa');
+
+		button.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+
+		if (icon) {
+			icon.className = collapsed ? 'fa fa-chevron-down' : 'fa fa-chevron-up';
+		}
 	}
 
 	function initCollapse() {
@@ -215,25 +461,39 @@
 			button.addEventListener('click', function () {
 				var eventBlock = closestWithClass(button, 'tvs-event');
 
-				if (!eventBlock) {
-					return;
-				}
-
-				var collapsed = eventBlock.classList.toggle('tvs-collapsed');
-				var icon = button.querySelector('.fa');
-
-				button.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-
-				if (icon) {
-					icon.className = collapsed ? 'fa fa-chevron-down' : 'fa fa-chevron-up';
+				if (eventBlock) {
+					setEventCollapsed(eventBlock, !eventBlock.classList.contains('tvs-collapsed'));
 				}
 			});
 		});
 	}
 
+	function initCollapseActions() {
+		var collapseAll = document.getElementById('tvs-collapse-all');
+		var expandAll = document.getElementById('tvs-expand-all');
+		var eventBlocks = document.querySelectorAll('.tvs-event');
+
+		if (collapseAll) {
+			collapseAll.addEventListener('click', function () {
+				each(eventBlocks, function (eventBlock) {
+					setEventCollapsed(eventBlock, true);
+				});
+			});
+		}
+
+		if (expandAll) {
+			expandAll.addEventListener('click', function () {
+				each(eventBlocks, function (eventBlock) {
+					setEventCollapsed(eventBlock, false);
+				});
+			});
+		}
+	}
+
 	function init() {
 		each(document.querySelectorAll('.tvs-list'), initList);
 		initCollapse();
+		initCollapseActions();
 		initFilters();
 
 		document.body.className += ' tvs-js';

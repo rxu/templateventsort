@@ -25,7 +25,7 @@ The ACP module is available at:
 
 "ACP" > "Customise" > "Style management" > "Template events priority"
 
-It lists template events used by two or more extensions by default. Rows can be reordered with drag-and-drop, with numeric priority fields available as a fallback. When rows are reordered, the priority values are recalculated automatically. The event list can be filtered instantly by event name or extension, and event blocks can be collapsed.
+It lists template events used by two or more extensions by default. Rows can be reordered with drag-and-drop, with numeric priority fields available as a fallback. When rows are reordered, the priority values are recalculated automatically. The event list can be filtered instantly by event name or extension, paginated, and event blocks can be collapsed or expanded all at once.
 
 * The higher number - the higher template event listener priority value is.
 * If no manual value is set, the value supplied by the extension is used, or `0` if the extension does not supply one.

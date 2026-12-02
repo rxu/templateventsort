@@ -27,6 +27,21 @@
 	display: grid;
 }
 
+.tvs-filters-title {
+	grid-column: 1 / -1;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	color: #263646;
+	font-size: 1em;
+	font-weight: 600;
+}
+
+.tvs-filters-title .fa {
+	color: #5a6b7b;
+}
+
 .tvs-filter-field label {
 	display: block;
 	margin-bottom: 6px;
@@ -92,6 +107,101 @@
 	color: #2c3e50;
 }
 
+.tvs-pagination {
+	display: none;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin: 0 0 16px;
+	padding: 10px 14px;
+	background: #f7f9fb;
+	border: 1px solid #d9e0e7;
+	border-radius: 10px;
+}
+
+.tvs-js .tvs-pagination {
+	display: flex;
+}
+
+.tvs-per-page {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	color: #3b4a5a;
+}
+
+.tvs-per-page label {
+	color: #5a6b7b;
+	font-size: 0.8em;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.tvs-per-page input {
+	box-sizing: border-box;
+	width: 72px;
+	padding: 6px 8px;
+	background: #fff;
+	border: 1px solid #cbd5df;
+	border-radius: 6px;
+	color: #263646;
+}
+
+.tvs-per-page input:focus {
+	border-color: #4a90d9;
+	outline: 0;
+	box-shadow: 0 0 0 3px rgba(74, 144, 217, 0.15);
+}
+
+.tvs-per-page-hint {
+	color: #7a8a99;
+	font-size: 0.85em;
+}
+
+.tvs-page-controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+.tvs-page-numbers {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+}
+
+.tvs-page-numbers input[type="button"] {
+	min-width: 34px;
+}
+
+.tvs-page-btn.tvs-page-current {
+	color: #1c5b9e !important;
+	background: #e7f0fb !important;
+	border-color: #4a90d9 !important;
+	font-weight: 700;
+}
+
+.tvs-page-ellipsis {
+	padding: 0 4px;
+	color: #7a8a99;
+}
+
+.tvs-page-info {
+	margin-left: 6px;
+	color: #5a6b7b;
+	font-size: 0.9em;
+}
+
+.tvs-pagination input[disabled] {
+	opacity: 0.55;
+	cursor: default;
+}
+
 .tvs-actions {
 	display: flex;
 	align-items: center;
@@ -106,6 +216,17 @@
 .tvs-actions .button1,
 .tvs-actions .button2 {
 	min-width: 110px;
+}
+
+.tvs-view-actions {
+	display: none;
+	align-items: center;
+	gap: 6px;
+	margin-left: auto;
+}
+
+.tvs-js .tvs-view-actions {
+	display: inline-flex;
 }
 
 .tvs-event {
@@ -365,6 +486,17 @@
 	min-width: 28px;
 	height: 26px;
 	padding: 0 6px;
+	color: #4a5c6d;
+	background: #fff;
+	border: 1px solid #cbd5df;
+	border-radius: 6px;
+	cursor: pointer;
+}
+
+.tvs-controls button:hover {
+	color: #1c5b9e;
+	background: #f4f8fc;
+	border-color: #4a90d9;
 }
 
 .tvs-controls button i {
