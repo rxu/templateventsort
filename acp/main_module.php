@@ -54,6 +54,8 @@ class main_module
 		$extension_priorities = $this->get_extension_priorities($dispatcher);
 		$rendered_events = $this->assign_events($events, $manual_priorities, $extension_priorities, $template, $user);
 
+		$extension_options = [];
+
 		foreach ($extension_manager->all_enabled() as $ext_name => $ext_path)
 		{
 			$display_name = $ext_name;
@@ -67,9 +69,23 @@ class main_module
 			{
 			}
 
+			$extension_options[] = [
+				'ext_name'		=> $ext_name,
+				'display_name'	=> $display_name,
+			];
+		}
+
+		usort($extension_options, function ($option_a, $option_b) {
+			$result = strcasecmp($option_a['display_name'], $option_b['display_name']);
+
+			return ($result !== 0) ? $result : strcasecmp($option_a['ext_name'], $option_b['ext_name']);
+		});
+
+		foreach ($extension_options as $extension_option)
+		{
 			$template->assign_block_vars('ext_options', [
-				'EXT_NAME'			=> $ext_name,
-				'EXT_DISPLAY_NAME'	=> $display_name,
+				'EXT_NAME'			=> $extension_option['ext_name'],
+				'EXT_DISPLAY_NAME'	=> $extension_option['display_name'],
 			]);
 		}
 
