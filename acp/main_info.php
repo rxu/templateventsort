@@ -10,14 +10,6 @@
 
 namespace rxu\templateventsort\acp;
 
-/**
- * @ignore
- */
-if (!defined('IN_PHPBB'))
-{
-	exit;
-}
-
 class main_info
 {
 	public function module()

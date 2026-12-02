@@ -10,8 +10,6 @@
 
 namespace rxu\templateventsort\tests\unit;
 
-require_once dirname(__DIR__, 2) . '/priority/priority_map.php';
-
 class priority_map_test extends \phpbb_test_case
 {
 	public function test_manual_priority_overrides_extension_priority()
