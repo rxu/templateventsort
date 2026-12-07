@@ -73,7 +73,7 @@ class add_priorities_acp extends \phpbb\db\migration\migration
 	public function update_data()
 	{
 		return [
-			['module.add', ['acp', 'ACP_STYLE_MANAGEMENT', [
+			['module.add', ['acp', 'ACP_EXTENSION_MANAGEMENT', [
 				'module_basename'	=> '\rxu\templateventsort\acp\main_module',
 				'module_langname'	=> 'ACP_TEMPLATEVENTSORT',
 				'module_mode'		=> 'settings',

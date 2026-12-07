@@ -29,7 +29,7 @@ class main_info
 				'settings'	=> [
 					'title'	=> 'ACP_TEMPLATEVENTSORT',
 					'auth'	=> 'ext_rxu/templateventsort && acl_a_styles',
-					'cat'	=> ['ACP_STYLE_MANAGEMENT'],
+					'cat'	=> ['ACP_EXTENSION_MANAGEMENT'],
 				],
 			],
 		];
