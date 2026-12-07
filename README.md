@@ -23,7 +23,7 @@ Administrator settings always take precedence over values supplied by extensions
 
 The ACP module is available at:
 
-"ACP" > "Customise" > "Style management" > "Template events priority"
+"ACP" > "Customise" > "Extension management" > "Template events priority"
 
 It lists template events used by two or more extensions by default. Rows can be reordered with drag-and-drop, with numeric priority fields available as a fallback. When rows are reordered, the priority values are recalculated automatically. The event list can be filtered instantly by event name or extension, paginated, and event blocks can be collapsed or expanded all at once. Large event lists are collapsed automatically, while small lists and precise search results are expanded.
 

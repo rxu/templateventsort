@@ -59,7 +59,7 @@ class templateventsort_acp_test extends \phpbb_functional_test_case
 		$parent_langname = $db->sql_fetchfield('module_langname');
 		$db->sql_freeresult($result);
 
-		$this->assertSame('ACP_STYLE_MANAGEMENT', $parent_langname);
+		$this->assertSame('ACP_EXTENSION_MANAGEMENT', $parent_langname);
 
 		$crawler = self::request('GET', $this->get_module_url());
 
